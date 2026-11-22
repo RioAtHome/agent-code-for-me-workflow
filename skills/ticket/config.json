@@ -1,0 +1,116 @@
+{
+  "author": "",
+  "defaultBase": "main",
+  "branchPattern": "{ticketKey}",
+  "commitPattern": "{author}/[{ticketKey}]: {ticketSummary}",
+  "prTitlePattern": "{author}/[{ticketKey}]: {ticketSummary}",
+  "pr": {
+    "draft": false
+  },
+  "jira": {
+    "site": "https://team-manara.atlassian.net",
+    "project": "MTP",
+    "pickupStatus": "In Progress",
+    "extraJql": "",
+    "afterPr": "",
+    "epicType": "Epic"
+  },
+  "repos": {
+    "be": {
+      "path": "~/code/manara/manara-backend",
+      "verify": [],
+      "copyFiles": [
+        ".env",
+        ".env.wl"
+      ],
+      "setup": [
+        "npm ci"
+      ]
+    },
+    "fe": {
+      "path": "~/code/manara/manara-frontend",
+      "verify": [],
+      "copyFiles": [
+        ".env",
+        "e2e/.env"
+      ],
+      "setup": [
+        "npm ci"
+      ]
+    },
+    "interface": {
+      "path": "~/code/manara/manara-interface",
+      "verify": [],
+      "copyFiles": [],
+      "setup": [
+        "npm ci",
+        "npm run build"
+      ]
+    }
+  },
+  "designSources": [
+    {
+      "name": "TOF prototype",
+      "epics": ["MTP-10741"],
+      "path": "~/code/manara/TOF",
+      "read": ["CLAUDE.md", "docs/design-system.md"],
+      "styles": "public/css/style.css",
+      "markup": "src/"
+    }
+  ],
+  "defaultRepos": [
+    "fe"
+  ],
+  "slack": {
+    "channel": "C0XXXXXXX",
+    "messagePattern": "{prTitle}\n{prUrl}"
+  },
+  "prReview": {
+    "enabled": true
+  },
+  "checkpoints": {
+    "plan": true,
+    "diff": true
+  },
+  "notify": {
+    "enabled": true,
+    "sound": "Glass",
+    "methods": [
+      "slack-dm",
+      "os"
+    ]
+  },
+  "watch": {
+    "intervalMinutes": 5,
+    "terminal": "auto",
+    "maxConcurrent": 2,
+    "maxRunMinutes": 120,
+    "skipLabel": "no-agent"
+  },
+  "maxVerifyAttempts": 3,
+  "ci": {
+    "timeoutMinutes": 30
+  },
+  "worktreeRoot": "~/.manara-worktrees",
+  "worktree": {
+    "cleanup": "after-pr"
+  },
+  "session": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "investigate": {
+    "match": {
+      "descriptionContains": [
+        "HubSpot linked tickets"
+      ],
+      "issueTypes": [],
+      "labels": [],
+      "ancestorKeys": [
+        "MTP-8384"
+      ]
+    },
+    "maxQueryRounds": 3,
+    "schema": "lite"
+  }
+}

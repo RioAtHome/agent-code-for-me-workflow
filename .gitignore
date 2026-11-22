@@ -1,0 +1,6 @@
+# Secrets: never commit
+.env
+skills/ticket/.env
+
+# macOS
+.DS_Store
