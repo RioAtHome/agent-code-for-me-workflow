@@ -102,7 +102,10 @@ bash "$S/worktree.sh" remove MTP-3 >/dev/null 2>&1
 echo dirty > "$W/MTP-1/manara-backend/d"
 { bash "$S/worktree.sh" remove MTP-1 2>&1 || true; } | grep -q "manara-backend: uncommitted changes" && pass "uncommitted work: kept" || fail "dirty kept"
 rm "$W/MTP-1/manara-backend/d"
+mkdir -p "$W/_pr-review/MTP-1" "$W/_pr-review/MTP-2" && touch "$W/_pr-review/MTP-1/context.json"
 bash "$S/worktree.sh" remove MTP-1 >/dev/null && [ ! -e "$W/MTP-1" ] && pass "clean and pushed: removed" || fail "remove"
+[ ! -e "$W/_pr-review/MTP-1" ] && [ -d "$W/_pr-review/MTP-2" ] && pass "remove deletes the ticket's PR review files only" || fail "pr-review cleanup"
+rm -rf "$W/_pr-review"
 # Re-created later (e.g. for review changes): from the pushed branch, with setup again.
 n0="$(wc -l < "$T/setup-count" | tr -d ' ')"
 out="$(bash "$S/branch.sh" MTP-1 fe 2>/dev/null)"

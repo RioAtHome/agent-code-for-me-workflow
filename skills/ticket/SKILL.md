@@ -177,16 +177,24 @@ Don't call anything done until the PR's CI is green. For each PR:
    - A fix that changes behaviour: show the diff and wait for the developer's approval before pushing.
    - A failure clearly unrelated to your change (infra, missing secrets, a flaky test in code you didn't touch): don't patch around it. Report it with the log and ask.
 3. On `timeout`, or still failing after `maxVerifyAttempts` rounds: stop and report which check fails, with the link.
-4. If CI failed on something your local run in step 6 should have caught, say what you missed and why (for example a workflow or step you misread) in the wrap-up.
+4. If CI failed on something your local run in step 6 should have caught, say what you missed and why (for example a workflow or step you misread) in the final reply (step 12).
 
 ### 11. Announce (only once CI is green, or the repo has no CI)
 
-- Run `${CLAUDE_SKILL_DIR}/scripts/slack.sh <KEY> <pr-url> [pr-url...]` once, with all PR URLs. If it reports `slack: skipped`, Slack isn't set up; carry on and don't mention it beyond one word in the wrap-up.
+- Run `${CLAUDE_SKILL_DIR}/scripts/slack.sh <KEY> <pr-url> [pr-url...]` once, with all PR URLs. If it reports `slack: skipped`, Slack isn't set up; carry on and don't mention it beyond one word in the final reply (step 12).
 - If `jira.afterPr` in config is non-empty, run `${CLAUDE_SKILL_DIR}/scripts/jira.sh transition <KEY> "<afterPr>"`.
 
-### 12. Wrap up
+### 12. Terminate
 
-Log `finished` with `{"outcome": "pr-opened"}`. Then, unless `worktree.cleanup` in config is `after-merge`, run `${CLAUDE_SKILL_DIR}/scripts/worktree.sh remove <KEY>` so the developer can check the branch out in their own repo; if it refuses (uncommitted or unpushed work), report why instead. If the developer asks for more changes after that, run `branch.sh` again: it re-creates the worktree from the pushed branch. If the run stops early instead, log `finished` with `blocked` (you can't continue) or `abandoned` (the developer stopped it). Reply with the PR URL(s) and the CI result in a line or two (e.g. "CI green: 9/9 checks"). If the developer corrected your code or approach during this run, suggest capturing it with `/rule <feedback>`.
+Run this once the PR is open, the PR review is handled (picked findings fixed and pushed, or none picked, or step 9 skipped) and CI is settled. Nothing of the run should be left behind except the pushed branch and the PR.
+
+1. **Stop what you started.** Stop every background task of this run that is still going (`ci.sh` watchers, dev servers, test watchers, e2e runs). Use the task tools for tasks you launched in the background; for processes started another way, kill them by the PID you started, never by name or port.
+2. **Delete your temp files**: the filled PR body from step 8 and any other `mktemp` file or scratch output you made for this ticket.
+3. **Remove the worktrees.** Unless `worktree.cleanup` in config is `after-merge`, run `${CLAUDE_SKILL_DIR}/scripts/worktree.sh remove <KEY>`. It removes the ticket's worktrees, the sibling links and the PR review files (`_pr-review/<KEY>`), so the developer can check the branch out in their own repo. It refuses if anything is uncommitted or unpushed: then report what and where, leave it in place, and don't force it. Never touch `_ref/` or another ticket's worktrees. Before running it, make sure your shell isn't inside a worktree (`cd` to the main checkout or `$HOME`).
+4. **Log** `finished` with `{"outcome": "pr-opened"}`.
+5. **Reply and stop.** The PR URL(s) and the CI result in a line or two (e.g. "CI green: 9/9 checks"), whether the cleanup succeeded, and, if the developer corrected your code or approach during this run, a suggestion to capture it with `/rule <feedback>`. End with `Status: done <KEY> ...` and do no more work in this session. If the developer asks for more changes afterwards, run `branch.sh` again: it re-creates the worktree from the pushed branch.
+
+If the run stops early instead, still do 1 and 2, but keep the worktrees (they hold the unfinished work), and log `finished` with `blocked` (you can't continue) or `abandoned` (the developer stopped it).
 
 ## Investigate mode (support tickets)
 

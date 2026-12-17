@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # worktree.sh create <KEY> <alias> [alias...]   one worktree per repo for the ticket
 # worktree.sh path   <KEY> <alias>              print the ticket's worktree for a repo
-# worktree.sh remove <KEY>                      remove the ticket's worktrees (only if
-#                                               nothing is uncommitted or unpushed)
+# worktree.sh remove <KEY>                      remove the ticket's worktrees and its PR
+#                                               review files (only if nothing is
+#                                               uncommitted or unpushed)
 # worktree.sh list                              JSON: every ticket worktree and its state
 # worktree.sh ref <alias> [alias...]            read-only reference copy per repo at
 #                                               <worktreeRoot>/_ref/<repo-folder>, detached
@@ -165,6 +166,8 @@ cmd_remove() {
   # Sibling links point at main checkouts: remove the links only.
   find "$(worktree_root)/$key" -maxdepth 1 -type l -exec rm {} \; 2>/dev/null || true
   rmdir "$(worktree_root)/$key" 2>/dev/null || true
+  # The PR reviewer's inputs (pr-review.sh); regenerated on the next review.
+  rm -rf "$(worktree_root)/_pr-review/$key"
 }
 
 cmd_list() {
