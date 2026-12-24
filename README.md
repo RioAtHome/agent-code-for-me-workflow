@@ -1,15 +1,15 @@
 # /ticket and /rule
 
-Manara's Claude Code workflow for developers. Each developer installs it for themselves (see INSTALL.md). You set a Jira ticket to In Progress; `/ticket` takes it from there: branch, plan, code, verify, PR, Slack. `/rule` turns your feedback on the agent's code into standing rules.
+Claude Code workflow for developers. Each developer installs it for themselves (see INSTALL.md). You set a Jira ticket to In Progress; `/ticket` takes it from there: branch, plan, code, verify, PR, Slack. `/rule` turns your feedback on the agent's code into standing rules.
 
 ## Install
 
 New here? Follow **[INSTALL.md](INSTALL.md)** for the full setup. The short version:
 
 ```sh
-# clone next to manara-backend, manara-frontend and manara-interface
-git clone git@github.com:RioAtHome/agent-code-for-me-workflow.git ~/code/manara/agent-code-for-me-workflow
-cd ~/code/manara/agent-code-for-me-workflow
+# clone next to your repos
+git clone git@github.com:RioAtHome/agent-code-for-me-workflow.git ~/code/agent-code-for-me-workflow
+cd ~/code/agent-code-for-me-workflow
 ./install.sh      # asks for your Jira email + token, finds the repos, runs `ticket doctor`
 ```
 
@@ -52,7 +52,7 @@ Settings: `"watch": {"intervalMinutes": 5, "terminal": "auto"}` in config.json (
 
 **Notifications and run log.** `notify.sh <event> <KEY> <message>` sends `waiting-plan`, `waiting-review`, `question`, `blocked` and `pr-opened` (plus `started`, `done`, `info`) by each method in `notify.methods` (`slack-dm` to yourself when `SLACK_USER_TOKEN` is set, and `os`). It never sends the same message twice in a row and never fails a run. Waiting events come from the Stop hook reading the agent's `Status: <event> <KEY> <message>` line, so they can't be forgotten. Every run appends events to `~/.cache/claude-ticket/runs.jsonl` (`log.sh`): start, plan, questions, **your corrections, verbatim**, verify rounds, PRs, finish, and later the PR's outcome (recorded by the watcher). `report.sh` prints one line per ticket.
 
-**Worktrees: parallel tickets, your checkouts untouched.** Each ticket works in its own git worktree per repo, at `~/.manara-worktrees/<KEY>/<repo-folder>` (`worktreeRoot`). Your checkouts are never switched, stashed or required to be clean. On creation, `repos.<alias>.copyFiles` (gitignored files like `.env`) are copied from your checkout and `repos.<alias>.setup` runs once (`npm ci`, using npm's shared cache). Repos a ticket doesn't touch are symlinked to your checkouts, so `file:../manara-interface` and `../manara-backend` resolve as usual; a later worktree for that repo replaces the link. Node commands run through `scripts/node-env.sh`, which picks the version in the repo's `.nvmrc` via nvm. A ticket's worktrees are removed when its run ends with a PR open (by the agent in its terminate step, along with its PR review files, or by the watcher once the session closes), so you can check the branch out normally; `worktree.cleanup: "after-merge"` waits for the merge instead. Anything uncommitted or unpushed keeps them, with a notification. `worktree.sh list` shows them all.
+**Worktrees: parallel tickets, your checkouts untouched.** Each ticket works in its own git worktree per repo, at `~/.worktrees/<KEY>/<repo-folder>` (`worktreeRoot`). Your checkouts are never switched, stashed or required to be clean. On creation, `repos.<alias>.copyFiles` (gitignored files like `.env`) are copied from your checkout and `repos.<alias>.setup` runs once (`npm ci`, using npm's shared cache). Repos a ticket doesn't touch are symlinked to your checkouts, so `file:../Y-interface` and `../X-backend` resolve as usual; a later worktree for that repo replaces the link. Node commands run through `scripts/node-env.sh`, which picks the version in the repo's `.nvmrc` via nvm. A ticket's worktrees are removed when its run ends with a PR open (by the agent in its terminate step, along with its PR review files, or by the watcher once the session closes), so you can check the branch out normally; `worktree.cleanup: "after-merge"` waits for the merge instead. Anything uncommitted or unpushed keeps them, with a notification. `worktree.sh list` shows them all.
 
 **Cleanup.** Dev servers and other long-running processes the agent starts go through `scripts/proc.sh`, which records them; temp files go in `<worktreeRoot>/_tmp/<KEY>`. At the end of a run, `scripts/cleanup.sh <KEY> <outcome>` stops those processes (and any `ci.sh` still waiting), deletes the temp folder, removes the worktrees (only when the PR or report is done) and logs the result. Closing a `ticket` session does the first two as well, through a SessionEnd hook, so nothing keeps running after you close the window. Only recorded processes are stopped, never anything matched by name or port.
 
