@@ -5,6 +5,9 @@
 #                                               review files (only if nothing is
 #                                               uncommitted or unpushed)
 # worktree.sh list                              JSON: every ticket worktree and its state
+# worktree.sh tmp    <KEY>                      create and print the ticket's temp folder
+#                                               (<worktreeRoot>/_tmp/<KEY>; cleanup.sh
+#                                               deletes it)
 # worktree.sh ref <alias> [alias...]            read-only reference copy per repo at
 #                                               <worktreeRoot>/_ref/<repo-folder>, detached
 #                                               at origin/<defaultBase> (what production
@@ -222,5 +225,6 @@ case "${1:-}" in
   path) [ $# -eq 3 ] || die "usage: worktree.sh path <KEY> <alias>"; require_key "$2"; ticket_worktree_path "$2" "$3" ;;
   remove) [ $# -eq 2 ] || die "usage: worktree.sh remove <KEY>"; cmd_remove "$2" ;;
   list) cmd_list ;;
-  *) die "usage: worktree.sh create|path|remove|list|ref" ;;
+  tmp) [ $# -eq 2 ] || die "usage: worktree.sh tmp <KEY>"; require_key "$2"; mkdir -p "$(ticket_tmp_dir "$2")"; ticket_tmp_dir "$2" ;;
+  *) die "usage: worktree.sh create|path|remove|list|ref|tmp" ;;
 esac

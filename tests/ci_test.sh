@@ -37,7 +37,7 @@ case "\$1 \$2" in
 esac
 EOF
 chmod +x "$T/bin/gh"
-export PATH="$T/bin:$PATH" WF_CONFIG="$T/config.json" WF_ENV_FILE="$T/none.env" WF_CI_POLL_SECONDS=0
+export PATH="$T/bin:$PATH" WF_CONFIG="$T/config.json" WF_ENV_FILE="$T/none.env" WF_STATE_DIR="$T/state" WF_CI_POLL_SECONDS=0
 C="$here/../skills/ticket/scripts/ci.sh"
 git -C "$T/a" checkout -q -b MTP-1
 

@@ -53,7 +53,12 @@ start_claude() { # start_claude <session-name> [claude args...]
   [ -z "$model" ] || args+=(--model "$model")
   [ -z "$effort" ] || args+=(--effort "$effort")
   # No "Co-Authored-By: Claude" in commits, no "Generated with Claude Code" in PRs.
-  args+=(--settings "$(jq -cn '{attribution: {commit: "", pr: ""}, permissions: {additionalDirectories: $ARGS.positional}}' --args "${dirs[@]}")")
+  # SessionEnd: closing the session stops the ticket's background processes.
+  args+=(--settings "$(jq -cn --arg end "'$here/cleanup.sh' session-end" '{
+      attribution: {commit: "", pr: ""},
+      permissions: {additionalDirectories: $ARGS.positional},
+      hooks: {SessionEnd: [{hooks: [{type: "command", command: $end}]}]}
+    }' --args "${dirs[@]}")")
   # One session per ticket: an atomic lock holding this PID (exec keeps it).
   # Sessions without a key yet still take a lock, so the watcher counts them.
   case "$name" in

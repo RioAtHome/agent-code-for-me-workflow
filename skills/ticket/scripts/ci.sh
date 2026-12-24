@@ -14,6 +14,9 @@ need_cmd gh
 [ $# -eq 2 ] || die "usage: ci.sh <KEY> <repo-alias>"
 key="$1"; alias="$2"
 require_key "$key"
+# Recorded so cleanup.sh can stop a wait that is still going when the run ends.
+"$here/proc.sh" register "$key" "ci-$alias" "$$" >/dev/null 2>&1 || true
+trap '"$here/proc.sh" unregister "$key" "ci-$alias" >/dev/null 2>&1 || true' EXIT
 p="$(ticket_repo_path "$key" "$alias")"
 branch="$(branch_name "$key")"
 is_git_repo "$p" || die "$alias: no worktree for $key at $p (run branch.sh first)"

@@ -35,6 +35,7 @@ log | grep -qx "arg=--add-dir" && fail "cli: --add-dir used (asks to trust each 
 dirs | grep -qx "$T/be" && dirs | grep -qx "$T/fe" && pass "cli: main checkouts in additionalDirectories" || fail "dirs: $(settings)"
 log | grep -q "nope" && fail "cli: missing repo added" || pass "cli: missing repo skipped"
 dirs | grep -qx "$T/skill" && pass "cli: skill dir added (for /rule)" || fail "skill dir"
+settings | jq -r '.hooks.SessionEnd[0].hooks[0].command' | grep -q "cleanup.sh' session-end$" && pass "cli: SessionEnd hook runs cleanup.sh session-end" || fail "SessionEnd hook: $(settings)"
 [ "$(settings | jq -c .attribution)" = '{"commit":"","pr":""}' ] && pass "cli: commit/PR attribution turned off" || fail "attribution settings: $(settings)"
 
 [ -s "$T/state/locks/MTP-5/pid" ] && pass "cli: per-ticket session lock taken" || fail "lock: $(ls -R "$T/state")"

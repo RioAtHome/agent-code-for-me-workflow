@@ -110,6 +110,12 @@ ticket_worktree_path() {
   printf '%s/%s/%s\n' "$root" "$1" "$(basename "$main")"
 }
 
+# ticket_tmp_dir <KEY>: the ticket's scratch folder (PR body, logs of
+# background processes). cleanup.sh deletes it at the end of the run.
+ticket_tmp_dir() {
+  printf '%s/_tmp/%s\n' "$(worktree_root)" "$1"
+}
+
 # ticket_repo_path <KEY> <alias>: where commit/pr/ci act for a ticket: its
 # worktree, or, for a run that started before worktrees existed (no worktree,
 # main checkout on the ticket branch), that checkout until the run finishes.
@@ -166,6 +172,40 @@ take_lock() {
   fi
   echo "$2" > "$d/pid"
   date +%s > "$d/started"
+}
+
+# ancestor_session_lock: the name of the session lock held by this process or
+# one of its ancestors. A ticket session's lock holds the claude process's pid
+# (cli.sh execs claude), and scripts and hooks run as its descendants.
+ancestor_session_lock() {
+  local pid=$$ i=0 d dir
+  dir="$(wf_state_dir)/locks"
+  [ -d "$dir" ] || return 1
+  while [ -n "$pid" ] && [ "$pid" -gt 1 ] && [ "$i" -lt 25 ]; do
+    for d in "$dir"/*; do
+      [ -f "$d/pid" ] && [ "$(cat "$d/pid")" = "$pid" ] && { basename "$d"; return 0; }
+    done
+    pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
+    i=$((i + 1))
+  done
+  return 1
+}
+
+# session_ticket: the ticket this session works on: its lock's name, or, for a
+# session started without a key, the key log.sh recorded when the run started.
+session_ticket() {
+  local n
+  n="$(ancestor_session_lock)" || return 1
+  if valid_key "$n"; then printf '%s\n' "$n"; return 0; fi
+  [ -s "$(lock_dir "$n")/key" ] || return 1
+  cat "$(lock_dir "$n")/key"
+}
+
+# remember_session_ticket <KEY>: record the key in a keyless session's lock.
+remember_session_ticket() {
+  local n
+  n="$(ancestor_session_lock)" || return 0
+  valid_key "$n" || printf '%s\n' "$1" > "$(lock_dir "$n")/key"
 }
 
 # live_locks: names of locks whose session is still running.

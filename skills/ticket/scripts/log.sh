@@ -46,14 +46,14 @@ printf '%s\n' "$line" | mask_emails >> "$log"
 
 # Keep the ticket's status (read by the watcher) in step with the log.
 case "$event" in
-  started) set_ticket_status "$key" running "$(jq -c '{repos, base} | with_entries(select(.value != null))' <<<"$fields")" || true ;;
+  started) remember_session_ticket "$key" || true; set_ticket_status "$key" running "$(jq -c '{repos, base} | with_entries(select(.value != null))' <<<"$fields")" || true ;;
   plan_approved) set_ticket_status "$key" running || true ;;
   correction)
     # After the PR opens, fixing picked review findings doesn't take a watcher slot.
     if [ "$(jq -r .stage <<<"$fields")" = pr-review ]; then set_ticket_status "$key" pr-open || true
     else set_ticket_status "$key" running || true; fi ;;
   pr_review_selected) set_ticket_status "$key" pr-open || true ;;
-  investigation_started) set_ticket_status "$key" running '{"mode":"investigate"}' || true ;;
+  investigation_started) remember_session_ticket "$key" || true; set_ticket_status "$key" running '{"mode":"investigate"}' || true ;;
   decision) set_ticket_status "$key" running "$(jq -c '{decision: .outcome}' <<<"$fields")" || true ;;
   pr_opened) set_ticket_status "$key" pr-open || true ;;
   finished)
